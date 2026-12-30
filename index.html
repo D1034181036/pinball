@@ -747,7 +747,6 @@ kbd { padding: 1px 5px; border: 1px solid #ccc; border-radius: 4px; background: 
   const typing = el => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
   window.addEventListener('keydown', e => {
     if (!manual || typing(e.target)) return;
-    if (e.code === 'Escape') { setManual(false); return; }
     const side = KEYS[e.code];
     if (side === undefined) return;
     e.preventDefault();
