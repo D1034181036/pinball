@@ -1,4 +1,4 @@
-// Compares the fixed point port with the web version. Usage: node compare.mjs <pinball.js> <host.exe> <tmp dir>
+// Compares the fixed point port with the web version. Usage: node compare.mjs <index.html> <host.exe> <tmp dir>
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -6,17 +6,27 @@ import { join } from 'node:path';
 const [, , webPath, host, tmp] = process.argv;
 const GAMES = 1500;
 
-// The simulation half of pinball.js, without the page around it.
-const src = readFileSync(webPath, 'utf8').split('  let visible = true, last = 0')[0];
+// The simulation half of index.html, without the page around it.
+let src = readFileSync(webPath, 'utf8').split('<script>').pop().split('  let visible = true, last = 0')[0];
+// Count the same events as host.c does.
+for (const [at, type] of [
+  ['b.hit = 0.15; score += 100;', "'ABC'[b.note]"],
+  ['rebound.hit = 0.12; score += 10;', "'R'"],
+  ['sl.hit = 0.12; score += 10;', "sl === slings[0] ? 'S' : 'T'"],
+  ['saucer.hold = 1;', "'H'"],
+  ['drainT = 1;', "'D'"],
+]) {
+  if (src.split(at).length !== 2) throw new Error(`not found once: ${at}`);
+  src = src.replace(at, `${at} events.push(${type});`);
+}
+globalThis.events = [];
 const cv = { getContext: () => ({}) };
 globalThis.window = {};
 globalThis.document = { getElementById: () => cv, querySelectorAll: () => [] };
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
-globalThis.fetch = () => Promise.resolve({ ok: false });
-globalThis.offerSubmit = () => {};
 (0, eval)(`${src}
   globalThis.pb = { ball, keys, flippers, saucer, update, newGame, setManual: v => manual = v,
-    get score() { return score; }, get overT() { return overT; }, get rec() { return rec; },
+    get score() { return score; }, get overT() { return overT; },
     set drainT(v) { drainT = v; } };
 })();`);
 
@@ -55,11 +65,10 @@ pb.setManual(false);
 const web = [];
 for (let n = 0; n < GAMES; n++) {
   while (pb.overT > 0) pb.update();     // the web version starts the next game by itself
-  pb.newGame(); pb.rec.on = true;
+  pb.newGame(); events.length = 0;
   let frames = 0;
   while (pb.overT <= 0) { pb.update(); frames++; }
-  const log = pb.rec.log;
-  web.push([pb.score, frames, ...'ABCRSTHD'].map((c, i) => i < 2 ? c : log.split(c).length - 1));
+  web.push([pb.score, frames, ...'ABCRSTHD'].map((c, i) => i < 2 ? c : events.filter(e => e === c).length));
 }
 const gba = execFileSync(host, ['stat', String(GAMES), '12345'], { maxBuffer: 1 << 28 }).toString().trim().split('\n').map(l => l.trim().split(' ').map(Number));
 const stat = (rows, i) => {

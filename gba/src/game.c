@@ -1,4 +1,4 @@
-// Port of trashposts/public/assets/js/pinball.js. Keep the order of the steps the same as there.
+// Port of the web version (../../index.html). Keep the order of the steps the same as there.
 #include "game.h"
 #include "table_data.h"
 

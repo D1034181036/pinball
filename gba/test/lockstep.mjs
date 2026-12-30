@@ -1,11 +1,11 @@
 // Finds where the computer player first decides differently from the web version, with random numbers fixed.
-// Usage: node lockstep.mjs <pinball.js> <host built with -DFIXED_RANDOM> <tmp dir> [random 0..1]
+// Usage: node lockstep.mjs <index.html> <host built with -DFIXED_RANDOM> <tmp dir> [random 0..1]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
 const [, , webPath, host, tmp, rnd = '0.5'] = process.argv;
-const src = readFileSync(webPath, 'utf8').split('  let visible = true, last = 0')[0];
+const src = readFileSync(webPath, 'utf8').split('<script>').pop().split('  let visible = true, last = 0')[0];
 globalThis.window = {};
 globalThis.document = { getElementById: () => ({ getContext: () => ({}) }), querySelectorAll: () => [] };
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
