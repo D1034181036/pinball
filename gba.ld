@@ -34,5 +34,7 @@ SECTIONS {
   } > iwram
 
   ASSERT(__bss_end < 0x03007000, "IWRAM is full")
+  /* libgcc's 64 bit division pushes sp, which the old gpSP in many handhelds stores wrongly: it returns to 0 and reboots. */
+  ASSERT(!DEFINED(__udivmoddi4), "64 bit division is not allowed, it crashes on old gpSP")
   /DISCARD/ : { *(.ARM.exidx* .ARM.extab* .comment .note*) }
 }

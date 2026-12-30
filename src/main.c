@@ -127,7 +127,7 @@ static void draw_sprites(void) {
     else sprite(0, sy & 255, sx & 511, (g.saucer_hold > 0 ? TILE_BALL_SMALL : TILE_BALL) + fy * SUBPIX + fx);
   }
   for (int i = 0; i < 2; i++) {
-    int fr = (int)(((s64)(g.flip[i].ang + Q24(0.45)) * (FLIP_FRAMES - 1) + Q24(0.45)) / Q24(0.9));
+    int fr = ((g.flip[i].ang + Q24(0.45)) * (FLIP_FRAMES - 1) + Q24(0.45)) / Q24(0.9);
     sprite(1 + i, FLIP_SY, (i ? FLIP_RX | 1 << 12 : FLIP_LX) | 2 << 14, (TILE_FLIP + fr * 16) | 1 << 12);
   }
   int pf = (g.pull * (PLUNGE_FRAMES - 1) + 0x8000) >> 16;

@@ -52,6 +52,16 @@ static u32 isqrt64(u64 v) {
   return (u32)r;
 }
 
+// a / b in Q24 for a < b < 2^31, bit by bit: see gba.ld for why there is no 64 bit division.
+static s32 fraction24(u32 a, u32 b) {
+  s32 q = 0;
+  for (int i = 0; i < 24; i++) {
+    a <<= 1; q <<= 1;
+    if (a >= b) { a -= b; q |= 1; }
+  }
+  return q;
+}
+
 static inline u64 sq2(s32 a, s32 b) { return (u64)((s64)a * a + (s64)b * b); }
 static inline int within(s32 dx, s32 dy, s32 r) { return sq2(dx, dy) < (u64)((s64)r * r); }
 static inline u64 speed2(void) { return sq2(g.ball.vx, g.ball.vy); }
@@ -226,7 +236,7 @@ static void substep(void) {
 
   u64 v2 = speed2();
   if (v2 > (u64)((s64)VMAX * VMAX)) {
-    s32 k = (s32)(((u64)VMAX << 24) / isqrt64(v2));
+    s32 k = fraction24(VMAX, isqrt64(v2));
     b->vx = mul24(b->vx, k); b->vy = mul24(b->vy, k);
   }
 }
